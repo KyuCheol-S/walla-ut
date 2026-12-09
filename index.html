@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>왈라 MVP 사용자 테스트</title>
+<meta name="claude:search" content="설문 제작 도구의 점검 기능 세 가지를 써 보는 사용자 테스트 페이지. 참여자는 장면마다 프로토타입을 열어 할 일을 해 보고 바로 아래 질문에 답한다. 응답은 저장되고, 팀은 결과 화면에서 모아 본다. 온라인 응답지, UT 응답 수집 페이지.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/*
+VOICE: 차분한 시험지. 참여자가 긴장하지 않게, 진행은 분명하게.
+IDEA: 종이 응답지 한 장 — 왼쪽은 진행 순서, 가운데는 지금 장면의 할 일과 질문.
+PICTURE: 장면 카드(상황 · 할 일 · 프로토타입 열기)가 각 장면의 첫 화면.
+COLOUR/TYPE: 왈라 파랑 #0A7CFF 하나, 흰 바탕, 회색 선. Pretendard.
+LAYOUT: 960px 한 단, 위에 진행 막대, 아래 고정 버튼 줄.
+*/
+:root{color-scheme:light;--bg:#F5F6F8;--card:#fff;--ink:#191F28;--sub:#4E5968;--mute:#8B95A1;--line:#E5E8EB;--blue:#0A7CFF;--blue50:#EAF3FF;--red:#F04452;--green:#1DB46A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+.top .in{max-width:960px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px}
+.brand{font-weight:700;color:var(--blue);font-size:18px}
+.top .tt{font-size:14px;color:var(--sub);flex:1}
+.save{font-size:13px;color:var(--mute)}
+.homebtn{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;color:#4E5968}.homebtn:hover{background:#F2F4F6}
+.teambar{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 16px;font-size:13px;color:#8B95A1}
+.resume{border:1px solid #CFE3FF;background:#F3F8FF}.resume .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.bar{height:4px;background:var(--line)}.bar i{display:block;height:100%;background:var(--blue);transition:width .3s}
+main{max-width:960px;margin:0 auto;padding:28px 20px 120px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.steps span{font-size:13px;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--mute)}
+.steps span.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.steps span.done{color:var(--blue);border-color:#B9D6FF}
+h1{font-size:32px;line-height:1.2;margin:0 0 12px;text-wrap:balance}
+h2{font-size:22px;line-height:1.3;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;margin-bottom:16px}
+.lead{color:var(--sub);margin:0 0 8px}
+.note{font-size:14px;color:var(--sub);background:var(--bg);border-radius:10px;padding:12px 14px;margin:12px 0 0}
+ul.dots{margin:8px 0 0;padding-left:20px;color:var(--sub)}
+.hero{min-height:calc(100vh - 220px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:48px 16px}
+.hero .hk{display:inline-block;font-size:14px;font-weight:700;color:var(--blue);background:var(--blue50);padding:6px 14px;border-radius:999px;margin-bottom:20px}
+.hero h1{font-size:40px;line-height:1.3;margin:0 0 20px;letter-spacing:-.02em}
+.hero .hl{font-size:18px;line-height:1.7;color:#4E5968;max-width:640px;margin:0 0 36px}
+.hero .hbtn{height:60px;padding:0 36px;font-size:18px;border-radius:14px}
+.hero .hm{font-size:14px;color:var(--mute);margin:16px 0 0}
+@media(max-width:600px){.hero h1{font-size:28px}.hero .hl{font-size:16px}}
+.scene{border:2px solid var(--blue);background:linear-gradient(180deg,#fff,#F7FAFF)}
+.scene .k{font-size:13px;font-weight:700;color:var(--blue)}
+.tasks{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.tasks li{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tasks b{flex:none;font-size:13px;color:var(--blue);background:var(--blue50);border-radius:6px;padding:2px 8px;margin-top:2px}
+.go{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.btn{height:48px;padding:0 20px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{background:#B9D6FF;cursor:default}
+.clock{font-size:13px;color:var(--mute)}
+.q{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:12px;transition:border-color .2s}
+.q.err{border-color:var(--red)}
+.qh{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.qn{font-weight:700;color:var(--blue)}
+.qt{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.qr{font-size:12px;color:var(--red)}
+.qk{font-size:12px;color:var(--blue);background:#EAF3FF;border-radius:6px;padding:0 6px;font-weight:600}
+.tp-scn{background:#FFF8E6;border:1px solid #FFE1A3;border-radius:10px;padding:12px 14px;margin:10px 0 4px}.tp-scn b{display:block;font-size:12px;color:#B76E00;margin-bottom:4px}.tp-scn p{margin:0;font-size:14px;line-height:1.6;color:#191F28}
+.qhint{font-size:13px;color:var(--mute);margin:-4px 0 8px}
+.qx{font-size:17px;font-weight:600;margin:0 0 12px;line-height:1.45}
+.opts{display:grid;gap:8px}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.opt:hover{border-color:#B0B8C1}
+.opt input{width:18px;height:18px;accent-color:var(--blue);flex:none}
+.opt:has(input:checked){border-color:var(--blue);background:var(--blue50)}
+.scale{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+.scale label{display:grid;place-items:center;height:48px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600}
+.scale input{position:absolute;opacity:0;pointer-events:none}
+.scale label:has(input:checked){background:var(--blue);border-color:var(--blue);color:#fff}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:6px;gap:12px}
+input.tx,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:16px;background:#fff;outline:none}
+input.tx:focus,textarea:focus{border-color:var(--blue)}
+textarea{min-height:110px;resize:vertical}
+.other{margin-top:8px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:5}
+.foot .in{max-width:960px;margin:0 auto;padding:12px 20px;display:flex;gap:12px;align-items:center}
+.foot .msg{flex:1;font-size:14px;color:var(--red)}
+.done-ic{width:64px;height:64px;border-radius:50%;background:var(--blue50);color:var(--blue);display:grid;place-items:center;font-size:30px;margin-bottom:16px}
+/* results */
+.lock{max-width:420px;margin:60px auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.stat b{display:block;font-size:28px;line-height:1.1}.stat span{font-size:13px;color:var(--mute)}
+.rq{margin-bottom:12px}
+.rq h3{font-size:15px;margin:0 0 10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 120px 40px;gap:10px;align-items:center;font-size:14px;margin:4px 0}
+.row .b{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.row .b i{display:block;height:100%;background:var(--blue)}
+.row em{font-style:normal;text-align:right;color:var(--sub)}
+.texts{margin:0;padding-left:18px;font-size:14px;color:var(--sub)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:13px;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;white-space:nowrap}
+th{color:var(--mute);font-weight:600}
+.per-pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.per-pick button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600;text-align:left}.per-pick button small{display:block;font-size:11px;font-weight:400;color:var(--mute)}.per-pick button.on{border-color:var(--blue);background:#EAF3FF;color:var(--blue)}
+.per-head h2{margin:0 0 4px}.per-low-k{background:#FFF4CC;padding:0 4px;border-radius:4px}
+.per-row{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:8px 10px;border-radius:8px}.per-row b{font-weight:600;white-space:nowrap}
+.per-q{padding:12px 10px;border-bottom:1px solid #F2F4F6;border-radius:8px}.per-q:last-child{border-bottom:0}.per-qh{display:flex;gap:6px;align-items:center}.per-x{margin:6px 0 4px;font-size:14px;color:var(--sub)}.per-a{margin:0;font-size:16px;font-weight:600}.per-a.none{color:var(--mute);font-weight:400}
+.per-q.low,.per-row.low{background:#FFF8DB}
+.tabs{display:flex;gap:6px;margin-bottom:16px}
+.tabs button{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:14px}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* prototype player (in-page, full screen) */
+.player{position:fixed;inset:0;z-index:50;background:#3A3F47;display:flex;flex-direction:column}
+.pbar{height:52px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;background:#191F28;color:#fff}
+.pbar .ttl{font-size:14px;font-weight:600}.pbar .sub{font-size:13px;color:#B0B8C1}
+.pbar .sp{flex:1}
+.pbtn{height:36px;padding:0 14px;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font-size:14px;font-weight:600}
+.pbtn:hover{background:rgba(255,255,255,.2)}
+.pbtn.pri{background:var(--blue)}.pbtn.pri:hover{background:#0066E0}
+.pmain{flex:1;display:flex;min-height:0}
+.pstage{flex:1;position:relative;display:grid;place-items:center;overflow:hidden}
+.tpanel{width:min(360px,42vw);flex:none;background:#fff;color:var(--ink);display:flex;flex-direction:column;border-left:1px solid #E5E8EB}
+.tpanel[hidden]{display:none}
+.tp-body{flex:1;overflow:auto;padding:24px 24px 16px}
+.tp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.tp-n{font-size:14px;font-weight:700;color:var(--blue)}
+.tp-fold{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:13px;color:#4E5968}
+.tp-seg{display:flex;gap:4px;margin-bottom:20px}.tp-seg i{flex:1;height:4px;border-radius:2px;background:#E5E8EB}
+.tp-seg i.done{background:var(--blue)}.tp-seg i.cur{background:#8FC2FF}.tp-seg i.skip{background:#B0B8C1}
+.tp-ttl{font-size:20px;font-weight:700;line-height:1.4;margin:0 0 8px}
+.tp-desc{font-size:15px;line-height:1.6;color:#333D4B;margin:0 0 16px}
+.tp-hint{background:#F2F4F6;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.55;color:#4E5968}
+.tp-list{margin:24px 0 0;padding:16px 0 0;border-top:1px solid #F2F4F6;list-style:none}
+.tp-list li{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;color:#8B95A1;padding:4px 0}
+.tp-list li b{flex:none;width:20px;text-align:center;font-weight:700}
+.tp-list li.cur{color:var(--ink);font-weight:600}.tp-list li.done b{color:var(--blue)}
+.tp-foot{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:16px 24px 24px;border-top:1px solid #F2F4F6}
+.tp-foot button{flex:1;height:48px;border-radius:10px;font-size:15px;font-weight:600}
+.tp-skip{background:#F2F4F6;color:#4E5968}.tp-skip:hover{background:#E5E8EB}
+.tp-pri{background:var(--blue);color:#fff}.tp-pri:hover{background:#0066E0}
+.tp-done{text-align:center;padding:32px 0 8px}
+.tp-done .ic{width:56px;height:56px;border-radius:50%;background:var(--green);color:#fff;font-size:28px;font-weight:700;display:grid;place-items:center;margin:0 auto 16px;animation:pop .3s ease-out}
+.tp-done.sm{padding:4px 0 4px;text-align:left;display:flex;gap:12px;align-items:center}.tp-done.sm .ic{width:36px;height:36px;font-size:18px;margin:0}.tp-done.sm h3{font-size:17px;margin:0}
+.tp-done .ic.skip{background:#B0B8C1}
+.tp-ask{margin-top:16px;padding-top:16px;border-top:1px solid #F2F4F6}.tp-ask>p{font-size:14px;color:#4E5968;margin:0 0 12px}
+.tpanel .q{padding:14px;border-radius:12px;margin-bottom:10px}.tpanel .qx{font-size:15px;margin-bottom:10px}.tpanel .opt{min-height:40px;font-size:14px;padding:6px 12px}
+.tpanel .scale label{height:40px}.tpanel .ends{font-size:12px}.tpanel textarea{min-height:80px}.tpanel .tx{font-size:14px}
+.tdone{position:absolute;inset:0;z-index:4;background:rgba(25,31,40,.72);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:40px 24px;animation:fadein .2s ease-out}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.td-card{width:min(560px,100%);margin:auto;background:#fff;color:var(--ink);border-radius:20px;padding:36px 32px 28px;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,.4)}
+.td-ic{width:64px;height:64px;border-radius:50%;background:var(--green);color:#fff;font-size:32px;font-weight:700;display:grid;place-items:center;margin:0 auto 16px;animation:pop .3s ease-out}.td-ic.skip{background:#B0B8C1}
+.td-k{font-size:14px;font-weight:700;color:var(--blue);margin:0 0 4px}.td-card h2{font-size:24px;margin:0 0 6px}.td-sub{font-size:15px;color:#4E5968;margin:0}
+.td-ask{text-align:left;margin-top:24px;padding-top:20px;border-top:1px solid #F2F4F6}.td-ask>p{font-size:14px;color:#4E5968;margin:0 0 12px}
+.td-ask .q{padding:16px;border-radius:12px;margin-bottom:10px}.td-ask .qx{font-size:16px}
+.td-acts{display:flex;gap:8px;margin-top:20px}.td-acts button{flex:1;height:52px;border-radius:12px;font-size:16px;font-weight:600}
+.tdone .tp-err{margin:16px 0 0}
+.tp-err{flex-basis:100%;font-size:13px;color:#F04452;font-weight:600;margin:0 0 8px;text-align:center}
+.tp-done h3{font-size:20px;margin:0 0 6px}.tp-done p{font-size:14px;color:#4E5968;margin:0}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.tp-tab{position:absolute;right:0;top:24px;z-index:3;background:#fff;color:var(--ink);border-radius:10px 0 0 10px;padding:12px 14px;font-size:14px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.tp-tab span{display:block;font-size:12px;font-weight:600;color:var(--blue);margin-top:2px}
+.frame{position:relative;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.35)}
+.frame iframe{width:100%;height:100%;display:block;border:0;background:#f5f6f8}
+.hs{position:absolute;cursor:pointer;border-radius:6px;transition:background .15s}
+.frame.hint .hs{background:rgba(10,124,255,.2);box-shadow:0 0 0 2px rgba(10,124,255,.7)}
+.ptoast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#191F28;color:#fff;padding:12px 16px;border-radius:10px;font-size:14px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:2;white-space:nowrap}
+.ptoast button{color:#6CB1FF;font-weight:600}
+.pmsg{font-size:13px;color:#7DE2A7;font-weight:600;opacity:0;transition:opacity .2s;text-align:right}.pmsg.on{opacity:1}
+.pdone{font-size:13px;color:var(--green);font-weight:600}
+@media(max-width:600px){h1{font-size:26px}.row{grid-template-columns:minmax(0,1fr) 70px 32px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in"><span class="brand">walla</span><span class="tt" id="tt">MVP 사용자 테스트 · 설문 점검 기능 3가지</span><span class="save" id="save"></span><button class="homebtn" id="home" hidden>UT 메인으로</button></div><div class="bar"><i id="bar" style="width:0"></i></div></div>
+<main id="app"><div class="card"><p class="lead">불러오는 중이에요…</p></div></main>
+<div class="foot" id="foot" hidden><div class="in"><button class="btn sec" id="prev">이전</button><span class="msg" id="msg" role="status"></span><button class="btn" id="next">다음</button></div></div>
+<script src="firebase-config.js"></script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getFirestore, doc, setDoc, getDocs, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+try {
+  const app = initializeApp(window.FIREBASE_CONFIG), fs = getFirestore(app);
+  window.FB = { save:(id, v) => setDoc(doc(fs, 'responses', id), v), list: async () => (await getDocs(collection(fs, 'responses'))).docs.map(d => ({id:d.id, ...d.data()})) };
+} catch (e) { window.FB = null; console.error(e); }
+window.dispatchEvent(new Event('fb-ready'));
+</script>
+<script>
+{
+/* ===== 응답지 · 팀 9)UT '수정안 v2 (12/8)' 그대로 ===== */
+const SCALE5 = ['전혀 그렇지 않다','매우 그렇다'], SCALE7 = SCALE5;
+const STEPS = [
+ {id:'intro', label:'시작'},
+ {id:'pre', label:'사전 질문', qs:[
+  {id:'Q1', t:'single', x:'최근 6개월 동안 설문을 직접 만들어 본 적이 몇 번인가요?', o:['없어요','1번','2~3번','4번 이상']},
+  {id:'Q2', t:'single', x:'설문을 만들 때 AI(ChatGPT 등)로 초안을 만든 적이 있나요?', o:['자주 있어요','가끔 있어요','없어요']},
+  {id:'Q3', t:'single', x:'고른 답에 따라 다음 질문이 달라지게(분기) 설정해 본 적이 있나요?', o:['여러 번 있어요','한두 번 있어요','없어요','분기가 무엇인지 잘 모르겠어요']},
+  {id:'Q4', t:'multi', x:'설문을 보내기 전에 잘 작동하는지 주로 어떻게 확인하나요?', o:['PC 미리보기로 직접 응답해 본다','휴대폰으로 직접 응답해 본다','동료·지인에게 부탁한다','따로 확인하지 않는다','기타'], other:'기타'}
+ ]},
+ {id:'s1', label:'장면 1', scene:{n:1, title:'로직 화면에서 설문 흐름을 살펴봐요', node:'3087-9214',
+  ctx:'AI로 만든 초안을 도구로 옮겨 왔어요. 고치기 전에 로직 화면에서 설문 전체 흐름부터 확인하려고 해요.',
+  tasks:[['1-1','로직 화면으로 이동해 설문 전체 흐름을 훑어보세요.'],['1-2','화면에서 「영향도 히트맵」을 찾아 켜 보세요. 위치는 따로 안내하지 않아요. 찾기 어렵다면 넘어가도 괜찮아요.'],['1-3','히트맵을 두세 번 켰다 껐다 하면서, 화면에서 무엇이 달라지는지 살펴보세요.'],['1-4','영향도 히트맵은 한 문항을 고치면, 분기로 이어진 다른 문항과 응답 경로에 얼마나 영향이 가는지를 색으로 보여 주는 기능이에요. 이 설명을 떠올리며, 히트맵을 켠 채로 고치려는 문항이 어떤 문항에 영향을 주는지 확인해 보세요.'],['1-5','분기가 끊긴 문항이 있어요. 끊긴 연결을 찾아 5번 문항으로 바로 이어 고쳐 보세요.']]}, qs:[
+  {id:'Q5', t:'scale', n:5, k:'이해도', x:'"로직 화면만 보고도 응답자가 지나갈 수 있는 경로를 이해할 수 있었다"'},
+  {id:'Q6', t:'single', k:'편리성', x:'영향도 히트맵을 찾는 데 어땠나요?', o:['바로 찾았어요','조금 헤매다 찾았어요','한참 걸려서 찾았어요','찾지 못했어요']},
+  {id:'Q7', t:'short', k:'편리성', opt:true, x:'히트맵을 찾을 때 화면에서 어디를 먼저 살펴보셨나요?', h:'바로 찾으셨다면 「바로 찾음」이라고 적어 주세요.'},
+  {id:'Q8', t:'short', k:'이해도', x:'히트맵을 켰을 때 화면에서 무엇이 달라졌나요? 본 그대로 적어 주세요.'},
+  {id:'Q9', t:'long', k:'이해도', x:'켜고 꺼 보니, 이 기능이 나에게 무엇을 알려 주려는 것 같았나요? 짐작이어도 괜찮아요.'},
+  {id:'Q10', t:'single', k:'이해도', x:'히트맵에서 색이 진하게 표시된 문항은 무엇을 뜻한다고 생각하셨나요?', o:['고치면 다른 문항이나 응답 경로에 영향이 큰 문항','오류가 있는 문항','응답자가 많이 고를 것 같은 문항','AI가 고치라고 제안한 문항','잘 모르겠어요']},
+  {id:'Q11', t:'single', k:'이해도', x:'이 기능은 설문을 만들 때 어떤 상황에서 쓰는 기능 같나요?', o:['문항을 고치기 전에, 고쳤을 때 어디까지 영향이 가는지 미리 볼 때','설문에 오류가 있는지 찾을 때','설문 전체 흐름을 한눈에 훑어볼 때','응답을 다 모은 뒤 결과를 분석할 때','잘 모르겠어요']},
+  {id:'Q12', t:'scale', n:5, k:'이해도', x:'"히트맵이 보여 주는 정보를 어렵지 않게 이해할 수 있었다"'},
+  {id:'Q13', t:'multi', k:'이해도', x:'이해하기 어려웠던 부분을 모두 골라 주세요.', o:['색이 무엇을 뜻하는지','색이 진하고 옅은 차이를 구분하기','어떤 문항끼리 이어져 있는지','켜기 전과 켠 뒤에 무엇이 달라졌는지','화면의 문구·라벨','어려운 부분은 없었어요','기타'], other:'기타'},
+  {id:'Q14', t:'scale', n:5, k:'편리성', x:'"히트맵으로 고치려는 문항이 어떤 문항에 영향을 주는지 쉽게 찾을 수 있었다"'},
+  {id:'Q15', t:'scale', n:5, k:'편리성', x:'"히트맵을 켠 상태에서도 설문 흐름을 보는 데 방해가 되지 않았다"'},
+  {id:'Q16', t:'scale', n:5, k:'이해도', x:'"오류 표시를 보고 무엇이 문제인지 바로 알 수 있었다"'},
+  {id:'Q17', t:'single', k:'편리성', x:'끊긴 연결을 어떻게 고치셨나요?', o:['오류 안내의 [연결하기]를 눌렀어요','오른쪽 로직 설정에서 직접 바꿨어요','다른 방법으로 고쳤어요','고치지 못했어요']},
+  {id:'Q18', t:'scale', n:5, k:'편리성', x:'"끊긴 연결을 찾고 고치는 과정이 쉬웠다"'},
+  {id:'Q19', t:'scale', n:5, k:'필요성', x:'"설문을 고칠 때 영향도 히트맵 같은 기능이 필요하다"'},
+  {id:'Q20', t:'single', k:'필요성', x:'실제로 설문을 만든다면, 영향도 히트맵을 언제 켜 볼 것 같나요?', o:['문항을 고치기 전에 매번','분기가 많은 설문일 때만','거의 켜지 않을 것 같아요','잘 모르겠어요']},
+  {id:'Q21', t:'multi', k:'필요성', x:'히트맵에서 좋았던 점을 모두 골라 주세요.', o:['고치기 전에 영향을 미리 알 수 있다','어떤 문항부터 고칠지 정하기 쉽다','분기 연결을 하나하나 따라가지 않아도 된다','실수로 흐름을 망칠 걱정이 줄어든다','특별히 좋은 점은 없었다','기타'], other:'기타'},
+  {id:'Q22', t:'multi', k:'필요성', x:'아쉽거나 필요 없다고 느낀 점을 모두 골라 주세요.', o:['정보가 많아 오히려 복잡하다','색만 보고는 무엇을 해야 할지 모르겠다','내 설문은 분기가 적어 쓸 일이 없을 것 같다','로직 화면만으로도 충분하다','아쉬운 점은 없었다','기타'], other:'기타'},
+  {id:'Q23', t:'long', k:'필요성', opt:true, x:'위처럼 답한 이유나, 히트맵에 더 있었으면 하는 점이 있다면 적어 주세요.'}
+ ]},
+ {id:'s2', label:'장면 2', scene:{n:2, title:'미리보기에서 응답자처럼 따라가며 고쳐요', node:'3087-13345',
+  ctx:'흐름 확인과 문항 수정을 모두 마쳤어요. 응답자에게 보내기 전에 완성된 설문을 미리보기로 마지막 확인하려고 해요.',
+  tasks:[['2-1','편집 화면에서 미리보기를 열어 보세요.'],['2-2','미리보기에서 설문 흐름을 따라가며, 고른 답에 따라 다음 질문이 어떻게 이어지는지 확인해 보세요.'],['2-3','의도와 다르게 되어 있다면, 미리보기에서 편집 모드를 켜고 바로 고친 뒤 저장해 보세요.'],['2-4','미리보기를 닫고, 편집 화면에도 고친 내용이 반영됐는지 확인해 보세요.']]}, qs:[
+  {id:'Q24', t:'single', k:'필요성', x:'평소라면, 미리보기에서 고칠 곳을 발견했을 때 어떻게 하나요?', o:['미리보기를 닫고 편집 화면에서 그 문항을 찾아 고친다','메모해 두었다가 한꺼번에 고친다','평소에는 미리보기를 거의 쓰지 않는다','기타'], other:'기타'},
+  {id:'Q25', t:'multi', k:'편리성', x:'이번에 고칠 때 사용한 기능을 모두 골라 주세요.', o:['하단의 [편집하기] 토글','[경로별 보기]','[전체 보기]','오른쪽 편집 패널의 「다음 질문」 선택','미리보기를 닫고 편집 화면에서 고침','기타'], other:'기타'},
+  {id:'Q26', t:'scale', n:5, k:'편리성', x:'"미리보기에서 설문 전체 흐름을 쉽게 따라가며 확인할 수 있었다"'},
+  {id:'Q27', t:'scale', n:5, k:'이해도', x:'"편집 모드를 켰을 때, 지금 무엇을 고칠 수 있는 상태인지 알 수 있었다"'},
+  {id:'Q28', t:'scale', n:5, k:'편리성', x:'"미리보기 화면을 떠나지 않고 그 자리에서 고칠 수 있었다"'},
+  {id:'Q29', t:'scale', n:5, k:'이해도', x:'"저장하기 전(고치는 중)과 저장한 뒤의 상태를 구분할 수 있었다"'},
+  {id:'Q30', t:'scale', n:5, k:'이해도', x:'"고친 내용이 편집 화면에도 반영됐다는 걸 알 수 있었다"'},
+  {id:'Q31', t:'scale', n:5, k:'필요성', x:'"보내기 전 확인할 때, 미리보기에서 바로 고치는 기능이 필요하다"'},
+  {id:'Q32', t:'long', opt:true, x:'미리보기에서 고치는 과정에서 헷갈리거나 막힌 순간이 있었다면 적어 주세요.'}
+ ]},
+ {id:'s3', label:'장면 3', scene:{n:3, title:'AI에게 문항 검토를 받아요', node:'3087-11374',
+  ctx:'흐름은 파악했지만, 문항은 어디서부터 어떻게 고쳐야 할지 모르겠어요. 하나하나 다 찾아보기는 어려워서, 고칠 곳을 빠르게 확인하려고 AI에게 문항 검토를 받아 보려고 해요.',
+  tasks:[['3-1','편집 화면에서 AI에게 문항 검토를 받아 보세요.'],['3-2','검토가 끝나면 첫 번째 고칠 곳으로 이동해 보세요.'],['3-3','AI 제안을 보고, 그대로 반영할지 직접 고칠지 원하는 방법을 골라 고쳐 보세요.'],['3-4','고친 내용이 잘 적용됐는지 미리보기로 바로 확인해 보세요.']]}, qs:[
+  {id:'Q33', t:'scale', n:5, k:'이해도', x:'"검토 결과에서 고칠 곳이 어디이고, 몇 군데인지 알 수 있었다"'},
+  {id:'Q34', t:'scale', n:5, k:'이해도', x:'"AI가 왜 그 부분을 고치라고 하는지 이해할 수 있었다"'},
+  {id:'Q35', t:'scale', n:5, k:'편리성', x:'"검토 결과에서 고칠 곳으로 바로 이동하기 쉬웠다"'},
+  {id:'Q36', t:'single', k:'편리성', x:'첫 번째 항목을 어떻게 처리하셨나요?', o:['AI 제안대로 반영했어요','AI 제안을 참고해 직접 고쳤어요','의도한 문항이라 그대로 두었어요','처리하지 못했어요']},
+  {id:'Q37', t:'scale', n:5, k:'편리성', x:'"AI 제안을 그대로 반영할지, 직접 고칠지 고르기 쉬웠다"'},
+  {id:'Q38', t:'scale', n:5, k:'편리성', x:'"고친 내용이 잘 적용됐는지 바로 확인할 수 있었다"'},
+  {id:'Q39', t:'scale', n:5, k:'필요성', x:'"AI로 만든 초안을 점검할 때 AI 문항 검토 기능이 필요하다"'},
+  {id:'Q40', t:'single', k:'필요성', x:'실제로 쓴다면, AI 문항 검토를 언제 받을 것 같나요?', o:['AI 초안을 옮겨 온 직후','보내기 바로 전','문항을 고칠 때마다','거의 쓰지 않을 것 같아요']},
+  {id:'Q41', t:'long', opt:true, x:'AI 문항 검토를 쓰면서 헷갈렸던 점이 있다면 적어 주세요.'}
+ ]},
+ {id:'end', label:'마무리', qs:[
+  {id:'Q42', t:'single', k:'필요성', x:'세 가지 기능 중 보내기 전 점검에 가장 도움이 된 것은 무엇인가요?', o:['로직 화면 · 영향도 히트맵','미리보기에서 바로 고치기','AI 문항 검토','잘 모르겠어요']},
+  {id:'Q43', t:'single', k:'편리성', x:'평소 설문을 점검하던 방식과 비교하면 어땠나요?', o:['훨씬 편했어요','조금 편했어요','비슷했어요','더 불편했어요']},
+  {id:'Q44', t:'scale', n:5, k:'필요성', x:'"다음에 설문을 만들 때도 이 기능들로 점검하고 싶다"'},
+  {id:'Q45', t:'long', opt:true, x:'가장 좋다고 느낀 부분과 이해가 어려웠던 부분이 있으셨다면 자유롭게 적어 주세요.'}
+ ]},
+ {id:'fin', label:'완료'}
+];
+const TYPE = {single:'객관식', multi:'체크박스', scale:'선형 배율', short:'주관식 (단답)', long:'주관식 (장문)'};
+const ALLQ = STEPS.flatMap(s => (s.qs || []).map(q => ({...q, step:s.label})));
+/* 결과 화면 비밀번호 (SHA-256). 진짜 잠금은 공유 설정 + 저장소 규칙(결과는 편집 권한자만 읽기) */
+const PW_HASH = 'edee29f882543b956620b26d0ee0e7e950399b1c4222f5de05e06425b4c995e9'; /* 결과 화면 비밀번호 '2222' (Roxy 12/09) */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db = null, me = null, R = null, cur = 0, saving = null;
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const blank = () => ({rid:rid(), name:'', step:0, answers:{}, times:{}, done:false, startedAt:Date.now(), updatedAt:Date.now()});
+const local = {get(){ try { return JSON.parse(localStorage.getItem('walla-ut') || 'null'); } catch(e){ return null; } }, set(v){ try { localStorage.setItem('walla-ut', JSON.stringify(v)); } catch(e){} }};
+
+const sceneMissing = s => (s.qs || []).filter(q => !q.opt && (Array.isArray(R.answers[q.id]) ? !R.answers[q.id].length : R.answers[q.id] === '' || R.answers[q.id] == null));
+/* 장면은 기본이 히어로 화면. 프로토타입을 중간에 끝내 답 못 한 질문이 남았을 때만 질문 화면을 보여 줌 */
+const locked = s => !!(s && s.scene && !(R.proto && R.proto[s.id] && R.proto[s.id].exitEarly && R.proto[s.id].end));
+const sceneDone = s => !!(R.proto && R.proto[s.id] && R.proto[s.id].end && !sceneMissing(s).length);
+const hasData = r => !!(r && (r.name || Object.keys(r.answers || {}).length || r.proto));
+function goHome(){ if (location.hash === '#results') { history.replaceState(null, '', location.pathname + location.search); $('#tt').textContent = 'MVP 사용자 테스트 · 설문 점검 기능 3가지'; cur = 0; render(); window.scrollTo(0, 0); return; } if (P) closePlayer(); readStepSafe(); cur = 0; render(); }
+function readStepSafe(){ try { if (STEPS[cur].id !== 'fin') readStep(); } catch(e){} }
+function newRun(){
+  if (P) closePlayer();
+  const old = JSON.parse(JSON.stringify(R)), runs = old.runs || []; delete old.runs;
+  if (hasData(old)) runs.push({...old, archivedAt:Date.now()});
+  R = blank(); R.runs = runs; cur = 0; persist(); render();
+  setTimeout(() => { const n = $('#pname'); if (n) n.focus(); }, 50);
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#home') || e.target.closest('#gohome') || e.target.closest('#phome')) { goHome(); return; }
+  if (e.target.closest('#gores')) { readStepSafe(); location.hash = '#results'; window.scrollTo(0, 0); return; }
+  if (e.target.closest('#newrun')) { newRun(); return; }
+  if (e.target.closest('#resume')) { cur = Math.min(R.step || 0, STEPS.length - 1); render(); return; }
+});
+function stamp(){ const d = new Date(); return d.toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'}); }
+async function persist(){
+  R.updatedAt = Date.now(); local.set(R);
+  if (!db) { $('#save').textContent = '저장소 연결 중… 이 기기에는 남아 있어요'; return; }
+  /* 끝까지 제출한 응답만 Firebase에 한 건씩 기록 (진행 중인 응답은 이 기기에만) */
+  const todo = [...(R.runs || []), R].filter(r => r && r.done && !r.sentAt);
+  if (!todo.length) { $('#save').textContent = R.done ? '저장됨' : '제출하면 기록돼요'; return; }
+  $('#save').textContent = '저장 중…';
+  saving = (saving || Promise.resolve()).then(async () => {
+    for (const r of todo) { if (!r.rid) r.rid = rid(); const c = JSON.parse(JSON.stringify(r)); delete c.runs; await db.save(r.rid, {name:r.name || '', done:true, startedAt:r.startedAt || 0, updatedAt:r.updatedAt || Date.now(), data:JSON.stringify(c)}); r.sentAt = Date.now(); }
+    local.set(R);
+  }).then(() => { $('#save').textContent = '저장됨 ' + stamp(); }, e => { console.error(e); $('#save').textContent = '저장 실패 · 이 기기에는 남아 있어요'; });
+}
+
+/* ---------- 참여자 화면 ---------- */
+function qHTML(q, pre = ''){
+  const v = R.answers[q.id];
+  let body = '';
+  if (q.t === 'single' || q.t === 'multi') {
+    const type = q.t === 'single' ? 'radio' : 'checkbox', arr = Array.isArray(v) ? v : [v];
+    body = `<div class="opts">${q.o.map(o => `<label class="opt"><input type="${type}" name="${pre}${q.id}" value="${esc(o)}" ${arr.includes(o) ? 'checked' : ''}>${esc(o)}</label>`).join('')}</div>`;
+    if (q.other) body += `<input class="tx other" data-other="${pre}${q.id}" placeholder="기타를 골랐다면 적어 주세요" value="${esc(R.answers[q.id + '_기타'] || '')}">`;
+  } else if (q.t === 'scale') {
+    body = `<div class="scale" style="--n:${q.n}">${Array.from({length:q.n}, (_, i) => `<label><input type="radio" name="${pre}${q.id}" value="${i + 1}" ${String(v) === String(i + 1) ? 'checked' : ''}>${i + 1}</label>`).join('')}</div><div class="ends"><span>1 ${SCALE5[0]}</span><span>${q.n} ${SCALE5[1]}</span></div>`;
+  } else if (q.t === 'short') body = `<input class="tx" name="${pre}${q.id}" value="${esc(v || '')}" autocomplete="off">`;
+  else body = `<textarea name="${pre}${q.id}">${esc(v || '')}</textarea>`;
+  return `<div class="q" id="q-${pre}${q.id}"><div class="qh"><span class="qn">${q.id.replace('P', 'Q')}</span><span class="qt">${TYPE[q.t]}${q.n ? ' 1~' + q.n : ''}</span>${q.k ? `<span class="qk">${esc(q.k)}</span>` : ''}${q.opt ? '<span class="qt">선택</span>' : '<span class="qr">필수</span>'}</div><p class="qx">${esc(q.x)}</p>${q.h ? `<p class="qhint">${esc(q.h)}</p>` : ''}${body}</div>`;
+}
+function render(){
+  const s = STEPS[cur];
+  $('#bar').style.width = Math.round(cur / (STEPS.length - 1) * 100) + '%';
+  const steps = `<div class="steps">${STEPS.map((x, i) => `<span class="${i === cur ? 'on' : i < cur ? 'done' : ''}">${x.label}</span>`).join('')}</div>`;
+  let h = steps;
+  if (s.id === 'intro') {
+    h += `<div class="teambar"><span>진행자 · 팀 전용</span><button class="homebtn" id="gores">🔒 지표 보기</button></div>`;
+    if (hasData(R)) h += `<div class="card resume"><h2>이 기기(계정)에 이전 응답이 있어요</h2><p class="lead">${esc(R.name || '이름 없음')} · ${R.done ? '제출 완료' : '진행 중 (' + esc(STEPS[Math.min(R.step || 0, STEPS.length - 1)].label || '') + ')'}${(R.runs || []).length ? ` · 보관된 이전 응답 ${R.runs.length}개` : ''}</p><p class="note">새로 응답해도 이전 응답은 지워지지 않고 결과 화면에 따로 남아요. 다른 참여자가 이 기기로 이어서 테스트할 때도 [새로 응답하기]를 눌러 주세요.</p><div class="acts">${!R.done && (R.step || 0) > 0 ? '<button class="btn" id="resume">이어서 하기</button>' : ''}<button class="btn ${!R.done && (R.step || 0) > 0 ? 'sec' : ''}" id="newrun">새로 응답하기</button></div></div>`;
+    h += `<h1>설문 점검 기능 3가지 · 테스트 응답지</h1>
+    <div class="card"><h2>시작하기 전에</h2><p class="lead">설문 제작 도구에서 설문을 점검하는 새 기능을 미리 써 보는 테스트에 참여해 주셔서 감사합니다. 이 테스트는 정답을 맞히는 시험이 아니에요. 헷갈리거나 이해되지 않는 부분이 있다면, 그게 바로 저희가 고쳐야 할 부분이에요. 느끼신 그대로 편하게 진행해 주세요.</p>
+    <ul class="dots"><li>소요 시간: 약 30~35분</li><li>로직 화면 → 미리보기 → AI 문항 검토 순서로, 장면마다 이 페이지 안에서 프로토타입을 열어 할 일을 해 본 뒤, 바로 아래 질문에 답해 주세요.</li><li>장면을 시작하고 끝낸 시각과 프로토타입에서 누른 횟수는 이 페이지가 자동으로 기록해요.</li><li>막히는 부분이 있으면 그냥 다음으로 넘어가셔도 괜찮아요.</li></ul></div>
+    <div class="card"><h2>당신은 이런 상황이에요</h2><p class="lead">당신은 대학원생이에요. 수업 프로젝트로 중고거래 앱 이용자가 직거래와 택배 거래에서 겪는 불편을 조사하려고, AI로 설문 초안을 만든 뒤 설문 제작 도구로 옮겨 왔어요. 내일 학과 단톡방에 링크를 올리기 전에, 문항과 질문 흐름에 문제가 없는지 혼자 점검하려고 해요. 도구에는 이미 로그인되어 있고, 설문 편집 화면이 열려 있어요.</p>
+    <p class="note">※ 이 설문은 고른 답에 따라 다음 질문이 달라져요(분기). 예: 최근 거래를 택배로 했다면 택배 거래의 불편을 묻는 질문으로 이어져요.</p></div>
+    <div class="q" id="q-name"><div class="qh"><span class="qn">참여자</span><span class="qr">필수</span></div><p class="qx">이름 또는 진행자가 알려 드린 참여자 번호를 적어 주세요.</p><input class="tx" id="pname" value="${esc(R.name)}" autocomplete="off" placeholder="예: P03"></div>`;
+  } else if (s.id === 'fin') {
+    h += `<div class="card"><div class="done-ic">✓</div><h1>모든 장면이 끝났어요</h1><p class="lead">참여해 주셔서 감사합니다. 응답이 ${db && me ? '저장됐어요' : '이 기기에 저장됐어요. 진행자에게 화면을 보여 주세요'}.</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:20px"><button class="btn sec" id="gohome">UT 메인으로</button><button class="btn" id="newrun">새로 응답하기</button></div><p class="note" style="text-align:center">다시 하거나 다음 참여자가 할 때는 [새로 응답하기]를 눌러 주세요. 지금 응답은 그대로 보관돼요.</p></div>`;
+  } else {
+    if (s.scene) {
+      const t = R.times[s.id] = R.times[s.id] || {}; if (!t.start) t.start = Date.now();
+      if (locked(s)) h += `<div class="hero"><span class="hk">장면 ${s.scene.n} / 3</span><h1>${esc(s.scene.title)}</h1><p class="hl">${esc(s.scene.ctx)}</p><button class="btn hbtn" data-open="${SC[s.id].start}">${sceneDone(s) ? '프로토타입 다시 보기' : '프로토타입 시작하기 →'}</button><p class="hm">과업 ${TK[s.id].length}개 · 화면 오른쪽에 과업이 하나씩 나와요</p></div>`;
+      else h += `<div class="card scene"><span class="k">장면 ${s.scene.n}</span><h1>${esc(s.scene.title)}</h1><p class="lead">${esc(s.scene.ctx)}</p>
+      <ul class="tasks">${s.scene.tasks.map((t, j) => `<li><b>Task ${t[0]}</b><span>${TK[s.id][j] && TK[s.id][j].sc ? `<em style="display:block;font-style:normal;color:#B76E00">시나리오 · ${esc(TK[s.id][j].sc)}</em>` : ''}${esc(t[1])}</span></li>`).join('')}</ul>
+      <div class="row2" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" data-open="${SC[s.id].start}">${R.proto && R.proto[s.id] ? '프로토타입 다시 열기' : '프로토타입 열기'}</button></div>
+      <p class="note">${protoNote(s.id, t)} · 버튼을 누르면 이 페이지 안에서 프로토타입이 열려요. 화면 오른쪽 패널에 과업이 하나씩 나와요. 과업을 마칠 때마다 패널에서 그 과업에 대한 질문에 바로 답하고 다음 과업으로 넘어가요. 패널에서 답한 내용은 아래 질문에 그대로 채워져요. 모두 끝나면 바로 다음 장면으로 넘어가요.</p></div>`;
+    } else h += `<h1>${s.id === 'pre' ? '사전 질문' : '마무리 질문'}</h1>${s.id === 'end' ? '<p class="lead">세 가지 기능을 써 본 경험을 떠올리며 마지막 질문에 답해 주세요. 지금 이 설문을 응답자에게 보내도 될지, 평소 방식과 비교해 어땠는지, 평소라면 이 점검에 몇 분쯤 걸렸을지 솔직하게 알려 주시면 돼요.</p>' : ''}`;
+    if (locked(s)) {}
+    else h += (s.scene ? '<h2 style="margin-top:28px">장면 질문 확인</h2><p class="lead">과업 중에 답한 내용이 채워져 있어요. 확인하고, 남은 질문에 답한 뒤 [다음]을 눌러 주세요.</p>' : '') + s.qs.map(q => qHTML(q)).join('');
+  }
+  $('#app').innerHTML = h;
+  $('#foot').hidden = s.id === 'fin';
+  $('#home').hidden = cur === 0;
+  $('#prev').style.visibility = cur === 0 ? 'hidden' : 'visible';
+  $('#next').style.visibility = locked(s) && !sceneDone(s) ? 'hidden' : 'visible';
+  $('#next').textContent = s.id === 'end' ? '제출하기' : s.id === 'intro' ? '시작하기' : '다음';
+  $('#msg').textContent = '';
+  scrollTo(0, 0);
+}
+function readStep(){
+  const s = STEPS[cur];
+  if (locked(s)) return;
+  if (s.id === 'intro') { R.name = $('#pname').value.trim(); return; }
+  (s.qs || []).forEach(q => {
+    if (q.t === 'multi') R.answers[q.id] = [...document.querySelectorAll(`[name="${q.id}"]:checked`)].map(i => i.value);
+    else if (q.t === 'single' || q.t === 'scale') { const c = document.querySelector(`[name="${q.id}"]:checked`); R.answers[q.id] = c ? (q.t === 'scale' ? +c.value : c.value) : ''; }
+    else R.answers[q.id] = document.querySelector(`[name="${q.id}"]`).value.trim();
+    const o = document.querySelector(`[data-other="${q.id}"]`); if (o) R.answers[q.id + '_기타'] = o.value.trim();
+  });
+}
+function missing(){
+  const s = STEPS[cur];
+  if (locked(s)) return sceneDone(s) ? [] : ['proto'];
+  if (s.id === 'intro') return R.name ? [] : ['name'];
+  return (s.qs || []).filter(q => !q.opt && (Array.isArray(R.answers[q.id]) ? !R.answers[q.id].length : R.answers[q.id] === '' || R.answers[q.id] == null)).map(q => q.id);
+}
+$('#next').onclick = () => {
+  readStep();
+  document.querySelectorAll('.q.err').forEach(e => e.classList.remove('err'));
+  const m = missing();
+  if (m.length) { m.forEach(id => { const e = $('#q-' + id); if (e) e.classList.add('err'); }); $('#msg').textContent = `필수 질문 ${m.length}개에 답해 주세요.`; const f = $('#q-' + m[0]); if (f) f.scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  const s = STEPS[cur];
+  if (s.scene) { const t = R.times[s.id] = R.times[s.id] || {}; t.end = Date.now(); if (!t.start) t.start = t.end; }
+  cur++; R.step = cur; if (STEPS[cur].id === 'fin') R.done = true;
+  persist(); render();
+};
+$('#prev').onclick = () => { readStep(); cur = Math.max(0, cur - 1); R.step = cur; persist(); render(); };
+document.addEventListener('click', e => {
+  const ob = e.target.closest('[data-open]'); if (ob && !P) { const s = STEPS[cur]; readStep(); const t = R.times[s.id] = R.times[s.id] || {}; if (!t.start) { t.start = Date.now(); persist(); } openPlayer(s, ob.dataset.open); }
+});
+
+
+/* ---------- 프로토타입 = 팀원 피그마 코드 프로토타입 사본 (팀 파일 Code Layer 3239:30005 · proto/ 폴더) ----------
+   proto 안에서 Esc→과업 선택 · Alt+1~4 단축키는 잠금. 화면이 바뀔 때마다 상태(화면·플래그)를 postMessage로 알려 주고, 과업 완료는 그 상태로 판정 */
+const FW = 1885, FH = 1178, PROTO_SRC = 'proto/index.html';
+const SC = { s1:{start:'logic'}, s2:{start:'preview'}, s3:{start:'review'} };
+/* 과업 패널: start = 프로토타입 시나리오(logic·repair·preview·review)로 새로 시작. 모든 과업은 자동 완료 없이 참여자가 [확인했어요]로 끝냄.
+   [건너뛰기]·[확인했어요]는 과업 시작부터 항상 보임 (Roxy 12/09). act(s) = 과업 행동을 실제로 했는지 → [확인했어요] 누를 때 기록(acted), 결과 화면에 표시 */
+const TK = {
+ s1:[{t:'로직 화면에서 전체 흐름 훑어보기', start:'logic', manual:true, act:s => s.g && s.g.seenGraph},
+     {t:'영향도 히트맵 찾아 켜기', manual:true, act:s => s.g && s.g.heatOnce},
+     {t:'켰다 껐다 하며 달라지는 점 보기', manual:true, act:s => s.g && s.g.heatOnce, an:'기능 설명을 듣기 전, 처음 본 느낌 그대로 답해 주세요. 틀려도 괜찮아요.'},
+     {t:'히트맵으로 영향받는 문항 확인하기', manual:true, act:s => s.g && s.g.heatOnce && s.g.heatPick},
+     {t:'끊긴 연결 찾아 고치기', start:'repair', manual:true, act:s => s.scene === 'repair' && s.g && s.g.missing === 0}],
+ s2:[{t:'미리보기 열기', start:'preview', manual:true, act:s => s.p && s.p.opened},
+     {t:'미리보기에서 전체 흐름 확인하기', manual:true, act:s => s.p && s.p.routeSeen},
+     {t:'편집 모드로 고치고 저장하기', sc:'이 설문에서 Q4에 「불편한 점이 없었어요」를 고른 사람은, 해결 방법 질문(5번)을 건너뛰고 바로 6번 재이용 의향 질문으로 가게 하려고 했어요.', manual:true, act:s => s.p && s.p.saved},
+     {t:'닫고 편집 화면에서 반영 확인하기', manual:true, act:s => s.p && s.p.closedAfterSave}],
+ s3:[{t:'AI 문항 검토 받기', start:'review', manual:true, act:s => s.q && s.q.started && s.screen !== 'aLoading'},
+     {t:'첫 번째 고칠 곳으로 이동하기', manual:true, act:s => s.q && s.q.moved},
+     {t:'고칠 곳 처리하기', manual:true, act:s => s.q && s.q.done > 0},
+     {t:'검토한 설문을 미리보기로 확인하기', manual:true, act:s => s.q && s.q.looked}]
+};
+/* 과업이 끝나면 패널에서 바로 묻는 질문 (장면 아래 질문과 같은 문항 · 같은 답으로 저장) */
+const TQ = {
+ s1:[['Q5'], ['Q6','Q7'], ['Q8','Q9','Q10','Q11','Q12','Q13'], ['Q14','Q15'], ['Q16','Q17','Q18','Q19','Q20','Q21','Q22','Q23']],
+ s2:[['Q24'], ['Q26'], ['Q25','Q27','Q28','Q29'], ['Q30','Q31','Q32']],
+ s3:[['Q33'], ['Q35'], ['Q34','Q36','Q37'], ['Q38','Q39','Q40','Q41']]
+};
+const QBY = Object.fromEntries(ALLQ.map(q => [q.id, q]));
+function readPanel(){
+  const miss = [];
+  (P.ask || []).forEach(id => {
+    const q = QBY[id], n = 'tp_' + id; let v;
+    if (q.t === 'multi') v = [...document.querySelectorAll(`#tdone [name="${n}"]:checked`)].map(i => i.value);
+    else if (q.t === 'single' || q.t === 'scale') { const c = document.querySelector(`#tdone [name="${n}"]:checked`); v = c ? (q.t === 'scale' ? +c.value : c.value) : ''; }
+    else { const e = document.querySelector(`#tdone [name="${n}"]`); v = e ? e.value.trim() : ''; }
+    R.answers[id] = v;
+    const o = document.querySelector(`#tdone [data-other="${n}"]`); if (o) R.answers[id + '_기타'] = o.value.trim();
+    if (!q.opt && (Array.isArray(v) ? !v.length : v === '' || v == null)) miss.push(id);
+  });
+  return miss;
+}
+const ADV_MS = 2500;
+let P = null;
+const tstat = (g, i) => ((g.tasks || [])[i] || {}).status;
+function protoNote(sid, t){
+  const g = R.proto && R.proto[sid];
+  if (g && g.tasks) { const d = g.tasks.filter(x => x && x.status === 'done').length, n = TK[sid].length; return `<span class="pdone">${g.ti >= n ? '✓ 과업 모두 진행' : '진행 기록됨'}</span> · 과업 ${d}/${n} 완료 · 클릭 ${g.clicks}번`; }
+  return t.start ? `시작 ${new Date(t.start).toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'})}` : '누르면 시작 시각이 기록돼요';
+}
+function openPlayer(step, from){
+  const sid = step.id, sc = SC[sid];
+  R.proto = R.proto || {};
+  const g = R.proto[sid] = R.proto[sid] || {clicks:0, miss:0, restarts:0, path:[], reached:false, start:Date.now()};
+  if (!g.tasks) { g.tasks = []; g.ti = 0; }
+  g.end = null; g.exitEarly = false;
+  const el = document.createElement('div'); el.className = 'player'; el.id = 'player';
+  el.innerHTML = `<div class="pbar"><button class="pbtn" id="phome">← UT 메인</button><span class="ttl">장면 ${step.scene.n} · ${esc(step.scene.title)}</span><span class="sp"></span><span class="pmsg" id="pmsg" role="status"></span><button class="pbtn" id="tpopen" hidden>과업 보기 · <span id="tptabn"></span></button><button class="pbtn" id="prst">이 과업 처음부터</button><button class="pbtn pri" id="pend">프로토타입 끝내기</button></div>
+  <div class="pmain"><div class="pstage" id="pstage"><div class="frame" id="pframe"><iframe id="pifr" title="왈라 프로토타입"></iframe></div></div><aside class="tpanel" id="tpanel" aria-label="과업"></aside></div>`;
+  document.body.appendChild(el); document.body.style.overflow = 'hidden';
+  P = {sid, step, timer:null, toastT:null, adv:null, justDone:false, run:0, loaded:false, st:null};
+  $('#pifr').addEventListener('load', () => { if (P) P.loaded = true; });
+  fit();
+  if (g.ti < TK[sid].length) { startTask(g.ti); protoStart(taskStart(g.ti) || sc.start); }
+  else { panel(); protoStart(sc.start); }
+}
+function taskStart(i){ for (let j = i; j >= 0; j--) if (TK[P.sid][j].start) return TK[P.sid][j].start; return null; }
+function redo(j){
+  const g = R.proto[P.sid]; clearTimeout(P.adv);
+  if (P.ask && P.ask.length && $('#tdone')) readPanel();
+  for (let k = j; k < TK[P.sid].length; k++) { const T = g.tasks[k]; if (T && (T.status || T.start)) { (g.redo = g.redo || []).push({task:k, ...T, at:Date.now()}); g.tasks[k] = null; } }
+  g.reached = false; P.justDone = false; P.ask = []; P.err = '';
+  startTask(j); protoStart(taskStart(j) || SC[P.sid].start);
+}
+function startTask(i){ const g = R.proto[P.sid]; g.ti = i; P.needOk = false; if (i < TK[P.sid].length) { g.tasks[i] = g.tasks[i] || {}; if (!g.tasks[i].start) g.tasks[i].start = Date.now(); g.tasks[i].clicks = g.tasks[i].clicks || 0; } P.justDone = false; panel(); persist(); }
+function finishTask(i, status){
+  const g = R.proto[P.sid], T = g.tasks[i] = g.tasks[i] || {start:Date.now(), clicks:0};
+  if (!T.status) { T.status = status; T.end = Date.now(); }
+}
+function nextTask(){
+  clearTimeout(P.adv); const g = R.proto[P.sid], n = g.ti + 1;
+  if (P.ask && P.ask.length) { const T = g.tasks[g.ti]; if (T) T.answeredAt = Date.now(); } P.ask = [];
+  if (n >= TK[P.sid].length) { g.ti = n; g.reached = true; g.reachedAt = g.reachedAt || Date.now(); P.justDone = false; panel(); persist(); return; }
+  startTask(n);
+  if (TK[P.sid][n].start) protoStart(TK[P.sid][n].start);
+  else { const s = P.st, nd = TK[P.sid][n].need; if (s && s.run === P.run && nd && nd(s)) { P.needOk = true; panel(); } }
+}
+function complete(i, status){
+  const g = R.proto[P.sid], from = g.ti;
+  for (let j = from; j < i; j++) finishTask(j, 'pass');
+  finishTask(i, status); g.ti = i; P.doneSt = status;
+  P.ask = TQ[P.sid].slice(from, i + 1).flat(); P.err = '';
+  P.justDone = status === 'done' || P.ask.length > 0; panel(); persist();
+  clearTimeout(P.adv); if (!P.justDone) nextTask();
+}
+function panel(){
+  const sid = P.sid, g = R.proto[sid], L = TK[sid], n = L.length, i = Math.min(g.ti, n - 1), all = g.ti >= n;
+  const desc = P.step.scene.tasks;
+  const seg = L.map((_, j) => `<i class="${tstat(g, j) === 'done' ? 'done' : tstat(g, j) ? 'skip' : j === g.ti ? 'cur' : ''}"></i>`).join('');
+  const list = `<ul class="tp-list">${L.map((x, j) => { const st = tstat(g, j); return `<li class="${st === 'done' ? 'done' : ''} ${j === g.ti && !all ? 'cur' : ''}"><b>${st === 'done' ? '✓' : st ? '–' : j === g.ti ? '→' : j + 1}</b><span>${esc(x.t)}${st === 'skip' ? ' · 건너뜀' : st === 'pass' ? ' · 지나침' : ''}</span></li>`; }).join('')}</ul>`;
+  let body, foot;
+  let ov = '';
+  if (all) {
+    body = `<div class="tp-done sm"><div class="ic">✓</div><h3>과업을 모두 마쳤어요</h3></div>${list}`;
+    foot = `<button class="tp-pri" id="tpend">${P.sid === 's3' ? '마무리 질문으로' : '다음 장면으로'}</button>`;
+    ov = `<div class="td-ic">✓</div><h2>이 장면의 과업을 모두 마쳤어요</h2><p class="td-sub">수고하셨어요. 질문에는 과업마다 이미 답해 주셨어요. 아래 버튼을 눌러 넘어가 주세요.</p><div class="td-acts"><button class="tp-skip" data-redo="${n - 1}">마지막 과업 다시 하기</button><button class="tp-pri" id="tpend2">${P.sid === 's3' ? '마무리 질문으로' : '다음 장면으로'}</button></div>`;
+  } else if (P.justDone) {
+    const sk = P.doneSt !== 'done', A = P.ask || [];
+    body = `<div class="tp-done sm"><div class="ic ${sk ? 'skip' : ''}">${sk ? '–' : '✓'}</div><h3>${sk ? '건너뛰었어요' : '완료했어요'}</h3></div><p class="tp-desc" style="margin-top:12px">가운데 완료 화면에서 ${A.length ? '질문에 답하고 ' : ''}다음 과업으로 넘어가 주세요.</p>${list}`;
+    foot = '';
+    ov = `<div class="td-ic ${sk ? 'skip' : ''}">${sk ? '–' : '✓'}</div><p class="td-k">과업 ${i + 1} / ${n}</p><h2>${sk ? '과업을 건너뛰었어요' : '과업 완료!'}</h2><p class="td-sub">${esc(L[i].t)}</p>${A.length ? `<div class="td-ask"><p>${esc(L[i].an || '방금 해 본 과업에 대해 알려 주세요.')}</p>${A.map(id => qHTML(QBY[id], 'tp_')).join('')}</div>` : ''}${P.err ? `<p class="tp-err">${P.err}</p>` : ''}<div class="td-acts"><button class="tp-skip" data-redo="${i}">이 과업 다시 하기</button><button class="tp-pri" id="tpnext">${A.length ? (i + 1 < n ? '답하고 다음 과업으로' : '답하고 마치기') : (i + 1 < n ? `다음 과업 시작 (${i + 2} / ${n})` : '과업 마치기')}</button></div>`;
+  } else {
+    const m = !!L[i].manual;
+    body = `<h2 class="tp-ttl">${esc(L[i].t)}</h2>${L[i].sc ? `<div class="tp-scn"><b>시나리오</b><p>${esc(L[i].sc)}</p></div>` : ''}<p class="tp-desc">${esc(desc[L[i].di ?? i] ? desc[L[i].di ?? i][1] : '')}</p><div class="tp-hint">화면을 눌러 과업을 해 보세요. 다 해 봤다면 아래 [확인했어요]를, 어렵다면 [건너뛰기]를 눌러 주세요.</div>${list}`;
+    foot = `<button class="tp-skip" id="tpskip">건너뛰기</button>${m ? '<button class="tp-pri" id="tpok">확인했어요</button>' : ''}`;
+  }
+  $('#tpanel').innerHTML = `<div class="tp-body"><div class="tp-head"><span class="tp-n">${all ? '과업 완료' : `과업 ${i + 1} / ${n}`}</span><span style="display:flex;gap:6px">${!P.justDone && !all && i > 0 ? `<button class="tp-fold" data-redo="${i - 1}">← 이전 과업</button>` : ''}<button class="tp-fold" id="tpfold">접기</button></span></div><div class="tp-seg">${seg}</div>${body}</div>${foot ? `<div class="tp-foot">${foot}</div>` : ''}`;
+  const rs = $('#prst'); if (rs) rs.style.visibility = ov ? 'hidden' : 'visible';
+  let o = $('#tdone');
+  if (ov) { if (!o) { o = document.createElement('div'); o.id = 'tdone'; o.className = 'tdone'; $('#pstage').appendChild(o); } o.innerHTML = `<div class="td-card" role="dialog" aria-live="polite">${ov}</div>`; o.scrollTop = 0; }
+  else if (o) o.remove();
+  const tn = $('#tptabn'); if (tn) tn.textContent = all ? '완료' : `${i + 1} / ${n}`;
+}
+function fit(){
+  const st = $('#pstage'); if (!st) return;
+  const k = Math.min((st.clientWidth - 32) / FW, (st.clientHeight - 32) / FH);
+  const f = $('#pframe'); f.style.width = Math.round(FW * k) + 'px'; f.style.height = Math.round(FH * k) + 'px';
+}
+addEventListener('resize', fit);
+function protoStart(task){
+  if (!P) return; const was = P.needOk; P.want = task; P.run++; P.needOk = false; P.st = null; if (was) panel();
+  const g = R.proto[P.sid]; g.path.push('start:' + task);
+  const f = $('#pifr');
+  if (P.loaded && f.contentWindow) f.contentWindow.postMessage({walla:'start', task, run:P.run}, '*');
+  else f.src = PROTO_SRC + '?task=' + task + '&run=' + P.run;
+}
+/* 프로토타입 → UT 사이트 상태 신호: 화면 경로·도달 플래그 기록, 과업 완료 판정 */
+addEventListener('message', e => {
+  if (!P) return; const f = $('#pifr'), d = e.data;
+  if (!f || e.source !== f.contentWindow || !d || !d.walla) return;
+  if (d.walla === 'click') { tclick(!d.hit); return; }
+  if (d.walla !== 'state' || !d.state || d.state.run !== P.run) return;
+  const s = d.state, g = R.proto[P.sid]; P.st = s;
+  const key = s.scene + ':' + s.screen; if (g.path[g.path.length - 1] !== key) { g.path.push(key); persist(); }
+  g.f = g.f || {};
+  [s.g, s.p, s.q].forEach(o => { if (o) Object.entries(o).forEach(([k, v]) => { if (v === true) g.f[k] = true; }); });
+  if (s.q && s.q.done > 0) g.f.done1 = true;
+  if (s.scene === 'repair' && s.g && s.g.missing === 0) g.f.fixed = true;
+  const L = TK[P.sid]; if (P.justDone || g.ti >= L.length) return;
+  const L0 = L[g.ti]; if (L0.need) { const ok = !!L0.need(s); if (ok !== P.needOk) { P.needOk = ok; panel(); } }
+  for (let j = g.ti; j < L.length; j++) if (L[j].done && L[j].done(s)) { complete(j, 'done'); break; }
+});
+function toast(msg){
+  const m = $('#pmsg'); if (!m) return; m.textContent = msg; m.classList.add('on');
+  clearTimeout(P.toastT); P.toastT = setTimeout(() => m.classList.remove('on'), 8000);
+}
+function closePlayer(advance){
+  if (!P) return; clearTimeout(P.timer); clearTimeout(P.adv);
+  if (P.justDone) { if (P.ask && P.ask.length) readPanel(); nextTask(); }
+  const g = R.proto[P.sid]; g.end = Date.now(); g.exitEarly = !advance || sceneMissing(P.step).length > 0;
+  $('#player')?.remove(); document.body.style.overflow = ''; P = null;
+  /* 장면 질문은 과업 직후 패널에서 모두 물었으니, 다 답했으면 확인 화면 없이 다음 단계로 */
+  if (advance && STEPS[cur].scene && !missing().length) { const t = R.times[STEPS[cur].id] = R.times[STEPS[cur].id] || {}; t.end = Date.now(); if (!t.start) t.start = t.end; cur++; R.step = cur; persist(); render(); return; }
+  persist(); render();
+  const q = document.querySelector('.q'); if (q) setTimeout(() => q.scrollIntoView({behavior:'smooth', block:'start'}), 50);
+}
+function tclick(miss){ const g = R.proto[P.sid]; g.clicks++; if (miss) g.miss++; const T = g.tasks[g.ti]; if (T && !T.status) { T.clicks = (T.clicks || 0) + 1; if (miss) T.miss = (T.miss || 0) + 1; } }
+document.addEventListener('click', e => {
+  if (!P) return;
+  if (e.target.closest('#pend')) { closePlayer(false); return; }
+  if (e.target.closest('#tpend') || e.target.closest('#tpend2')) { closePlayer(true); return; }
+  if (e.target.closest('#tpfold')) { $('#tpanel').hidden = true; $('#tpopen').hidden = false; fit(); return; }
+  if (e.target.closest('#tpopen')) { $('#tpanel').hidden = false; $('#tpopen').hidden = true; fit(); return; }
+  if (e.target.closest('#tpskip')) { complete(R.proto[P.sid].ti, 'skip'); return; }
+  if (e.target.closest('#tpok')) { const g = R.proto[P.sid], L0 = TK[P.sid][g.ti], T = g.tasks[g.ti] = g.tasks[g.ti] || {start:Date.now(), clicks:0}; T.acted = L0.act ? !!(P.st && P.st.run === P.run && L0.act(P.st)) : null; complete(g.ti, 'done'); return; }
+  if (e.target.closest('#tpnext')) {
+    if (P.ask && P.ask.length) { const m = readPanel(); persist(); if (m.length) { const keep = {}; P.err = `필수 질문 ${m.length}개에 답해 주세요.`; panel(); m.forEach(id => { const el = $('#q-tp_' + id); if (el) el.classList.add('err'); }); const f = $('#q-tp_' + m[0]); if (f) f.scrollIntoView({block:'center'}); return; } }
+    nextTask(); return; }
+  const rd = e.target.closest('[data-redo]'); if (rd) { redo(+rd.dataset.redo); return; }
+  if (e.target.closest('#prst')) { R.proto[P.sid].restarts++; protoStart(taskStart(Math.min(R.proto[P.sid].ti, TK[P.sid].length - 1)) || SC[P.sid].start); return; }
+});
+
+/* ---------- 결과 화면 (#results) ---------- */
+async function sha(s){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function lockView(err){
+  $('#home').hidden = false; $('#foot').hidden = true; $('#bar').style.width = '0';
+  $('#tt').textContent = '결과 보기 · 팀 전용';
+  $('#app').innerHTML = `<div class="card lock"><h2>팀 전용 결과 화면</h2><p class="lead">비밀번호를 넣어 주세요.</p><form id="lf"><input class="tx" id="pw" type="password" autocomplete="current-password"><p class="qr" id="pe">${err || ''}</p><button class="btn" style="width:100%">열기</button></form></div>`;
+  $('#lf').onsubmit = async e => { e.preventDefault(); if (await sha($('#pw').value) === PW_HASH) { try { sessionStorage.setItem('walla-ut-admin3', '1'); } catch(x){} results(); } else lockView('비밀번호가 맞지 않아요.'); };
+}
+let RES = [], tab = 'sum';
+async function results(){
+  $('#home').hidden = false; $('#foot').hidden = true;
+  $('#app').innerHTML = '<div class="card"><p class="lead">응답을 불러오는 중이에요…</p></div>';
+  if (!db) { $('#app').innerHTML = '<div class="card"><p class="lead">저장소에 연결하는 중이에요. 잠시 뒤 새로고침해 주세요.</p></div>'; return; }
+  const timer = setTimeout(() => { $('#app').innerHTML = '<div class="card"><p class="lead">응답을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p></div>'; }, 10000);
+  try { const rows = await db.list(); clearTimeout(timer); RES = rows.filter(x => x.done && x.data).map(x => { try { return {...JSON.parse(x.data), id:x.id}; } catch(e) { return null; } }).filter(r => r && r.done).sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0)); drawResults(); }
+  catch(e) { clearTimeout(timer); $('#app').innerHTML = '<div class="card"><p class="lead">응답을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.</p></div>'; }
+}
+const KEYS = {s1:[['로직 진입','seenGraph'],['히트맵 켬','heatOnce'],['히트맵에서 문항 고름','heatPick'],['끊김 고침','fixed']], s2:[['미리보기 열기','opened'],['경로별 보기','routeSeen'],['편집하기 켬','everEdit'],['저장','saved'],['닫고 반영 확인','closedAfterSave']], s3:[['검토 요청','started'],['문항 이동','moved'],['1개 이상 처리','done1'],['검토 후 미리보기','looked']]};
+const pr = (r, sid) => (r.proto || {})[sid] || null;
+const hit = (r, sid, key) => { const g = pr(r, sid); return !!(g && g.f && g.f[key]); };
+const tk = (r, sid, i) => { const g = pr(r, sid); return g && g.tasks ? g.tasks[i] || null : null; };
+const tsec = T => T && T.start && T.end ? Math.round((T.end - T.start) / 1000) : null;
+const tlabel = T => !T || !T.status ? '' : T.status === 'done' ? '완료' : T.status === 'skip' ? '건너뜀' : '지나침';
+const mins = t => t && t.start && t.end ? Math.max(0, Math.round((t.end - t.start) / 60000)) : null;
+function drawResults(){
+  const n = RES.length, done = RES.filter(r => r.done).length;
+  const avg = k => { const v = RES.map(r => mins((r.times || {})[k])).filter(x => x != null); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) + '분' : '–'; };
+  let h = `<h1>응답 결과</h1><div class="grid"><div class="stat"><b>${n}</b><span>참여자</span></div><div class="stat"><b>${done}</b><span>끝까지 제출</span></div><div class="stat"><b>${avg('s1')}</b><span>장면 1 평균 시간</span></div><div class="stat"><b>${avg('s2')}</b><span>장면 2 평균 시간</span></div><div class="stat"><b>${avg('s3')}</b><span>장면 3 평균 시간</span></div></div>
+
+  <h2 style="margin-top:24px">프로토타입 과제 성공률 <span class="qt">이 페이지 안 프로토타입을 연 참여자 기준</span></h2>
+  ${['s1','s2','s3'].map(sid => { const op = RES.filter(r => pr(r, sid)); const miss = op.length ? (op.reduce((a, r) => a + (pr(r, sid).miss || 0), 0) / op.length).toFixed(1) : '–'; return `<div class="card rq"><h3>장면 ${sid[1]} <span class="qt">연 사람 ${op.length}명 · 평균 헛클릭 ${miss}번</span></h3>${KEYS[sid].map(([lb, k]) => { const c = op.filter(r => hit(r, sid, k)).length; return `<div class="row"><span>${lb}</span><span class="b"><i style="width:${op.length ? c / op.length * 100 : 0}%"></i></span><em>${c}</em></div>`; }).join('')}</div>`; }).join('')}
+  <h2 style="margin-top:24px">과업별 결과 <span class="qt">오른쪽 과업 패널 기준 · 완료 / 건너뜀 / 지나침(다음 과업을 먼저 끝냄) · 평균 시간</span></h2>
+  ${['s1','s2','s3'].map(sid => `<div class="card rq"><h3>장면 ${sid[1]}</h3>${TK[sid].map((x, i) => { const Ts = RES.map(r => tk(r, sid, i)).filter(T => T && T.status); const c = st => Ts.filter(T => T.status === st).length; const sec = Ts.filter(T => T.status === 'done').map(tsec).filter(v => v != null); return `<div class="row"><span>${sid[1]}-${i + 1} ${esc(x.t)}</span><span class="b"><i style="width:${Ts.length ? c('done') / Ts.length * 100 : 0}%"></i></span><em>${c('done')}/${Ts.length}</em></div><p class="qt" style="margin:-2px 0 8px">확인 중 실제 행동까지 한 사람 ${Ts.filter(T => T.status === 'done' && T.acted).length} · 건너뜀 ${c('skip')} · 지나침 ${c('pass')} · 완료까지 평균 ${sec.length ? Math.round(sec.reduce((a, b) => a + b, 0) / sec.length) + '초' : '–'}</p>`; }).join('')}</div>`).join('')}
+  <div class="tabs"><button data-tab="sum" class="${tab === 'sum' ? 'on' : ''}">질문별 요약</button><button data-tab="per" class="${tab === 'per' ? 'on' : ''}">응답자별 보기 (IDI용)</button><button data-tab="tbl" class="${tab === 'tbl' ? 'on' : ''}">참여자별 표</button><button id="copy" class="btn sec" style="height:36px;margin-left:auto">CSV 복사</button></div>`;
+  if (tab === 'per') { const g0 = h.indexOf('<div class="grid">'), t0 = h.indexOf('<div class="tabs">'); if (g0 > -1 && t0 > g0) h = h.slice(0, g0) + h.slice(t0); }
+  if (!n) h += '<div class="card"><p class="lead">아직 응답이 없어요.</p></div>';
+  else if (tab === 'sum') {
+    let last = '';
+    ALLQ.forEach(q => {
+      if (q.step !== last) { h += `<h2 style="margin-top:24px">${q.step}</h2>`; last = q.step; }
+      const vals = RES.map(r => (r.answers || {})[q.id]).filter(v => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length));
+      let body = '';
+      if (q.t === 'single' || q.t === 'multi' || q.t === 'scale') {
+        const opts = q.t === 'scale' ? Array.from({length:q.n}, (_, i) => i + 1) : q.o, cnt = opts.map(o => vals.filter(v => Array.isArray(v) ? v.includes(o) : String(v) === String(o)).length), mx = Math.max(1, ...cnt);
+        body = opts.map((o, i) => `<div class="row"><span>${esc(o)}</span><span class="b"><i style="width:${cnt[i] / mx * 100}%"></i></span><em>${cnt[i]}</em></div>`).join('');
+        if (q.t === 'scale' && vals.length) body = `<p class="lead" style="margin:0 0 6px">평균 ${(vals.reduce((a, b) => a + +b, 0) / vals.length).toFixed(2)} / ${q.n}</p>` + body;
+        if (q.other) { const ot = RES.map(r => (r.answers || {})[q.id + '_기타']).filter(Boolean); if (ot.length) body += `<ul class="texts">${ot.map(t => `<li>기타: ${esc(t)}</li>`).join('')}</ul>`; }
+      } else body = vals.length ? `<ul class="texts">${RES.filter(r => (r.answers || {})[q.id]).map(r => `<li><b>${esc(r.name || '이름 없음')}</b> · ${esc(r.answers[q.id])}</li>`).join('')}</ul>` : '<p class="lead">응답 없음</p>';
+      h += `<div class="card rq"><h3>${q.id.replace('P', 'Q')} · ${esc(q.x)} <span class="qt">${vals.length}명</span></h3>${body}</div>`;
+    });
+  } else if (tab === 'per') { h += perView();
+  } else {
+    h += `<div class="card scroll"><table><thead><tr><th>참여자</th><th>제출</th><th>장면1</th><th>장면2</th><th>장면3</th>${['s1','s2','s3'].map(sid => `<th>장면${sid[1]} 클릭/헛클릭</th><th>장면${sid[1]} 과업</th><th>장면${sid[1]} 경로</th>`).join('')}${ALLQ.map(q => `<th>${q.id.replace('P', 'Q')}</th>`).join('')}</tr></thead><tbody>${RES.map(r => `<tr><td>${esc(r.name || '–')}${r.archived ? ' <span class="qt">(이전 응답)</span>' : ''}</td><td>${r.done ? '✓' : '진행 중'}</td>${['s1', 's2', 's3'].map(k => `<td>${mins((r.times || {})[k]) ?? '–'}분</td>`).join('')}${['s1','s2','s3'].map(sid => { const g = pr(r, sid); return g ? `<td>${g.clicks}/${g.miss}</td><td>${TK[sid].map((x, i) => { const T = tk(r, sid, i); return `${sid[1]}-${i + 1} ${tlabel(T) || '–'}${tsec(T) != null ? ' ' + tsec(T) + '초' : ''}`; }).join('<br>')}</td><td>${esc(g.path.join(' → '))}</td>` : '<td>–</td><td>–</td><td>–</td>'; }).join('')}${ALLQ.map(q => { const v = (r.answers || {})[q.id]; return `<td>${esc(Array.isArray(v) ? v.join(', ') : v ?? '')}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+  $('#app').innerHTML = h;
+}
+let perSel = -1;
+function perAns(q, r){
+  const a = (r.answers || {}), v = a[q.id];
+  if (v === undefined || v === '' || (Array.isArray(v) && !v.length)) return {txt:'(응답 없음)', low:false, none:true};
+  let txt = Array.isArray(v) ? v.join(' · ') : String(v);
+  if (q.t === 'scale') txt = v + ' / ' + q.n;
+  if (q.other && a[q.id + '_기타']) txt += ' (기타: ' + a[q.id + '_기타'] + ')';
+  return {txt, low: q.t === 'scale' && +v <= 3, none:false};
+}
+function perView(){
+  if (!RES.length) return '';
+  if (perSel < 0 || perSel >= RES.length) perSel = RES.length - 1;
+  const r = RES[perSel];
+  const when = t => t ? new Date(t).toLocaleString('ko-KR', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
+  let h = `<div class="per-pick">${RES.map((x, i) => `<button data-per="${i}" class="${i === perSel ? 'on' : ''}">${esc(x.name || '이름 없음')}<small>${when(x.updatedAt || x.startedAt)}</small></button>`).join('')}</div>`;
+  h += `<div class="card per-head"><h2>${esc(r.name || '이름 없음')}</h2><p class="lead">제출 ${when(r.updatedAt)} · 장면 1 ${mins((r.times || {}).s1) ?? '–'}분 · 장면 2 ${mins((r.times || {}).s2) ?? '–'}분 · 장면 3 ${mins((r.times || {}).s3) ?? '–'}분</p><p class="note"><span class="per-low-k">노란 표시</span> = 5점 척도 3점 이하 또는 건너뛴 과업 · 인터뷰 꼬리 질문 후보</p></div>`;
+  STEPS.filter(st => st.qs).forEach(st => {
+    h += `<h2 style="margin-top:24px">${esc(st.label)}${st.scene ? ' · ' + esc(st.scene.title) : ''}</h2>`;
+    if (st.scene) {
+      h += `<div class="card rq"><h3>과업 결과</h3>${TK[st.id].map((x, i) => { const T = tk(r, st.id, i); const lb = tlabel(T) || '진행 안 함', sk = !T || T.status !== 'done'; return `<div class="per-row ${sk ? 'low' : ''}"><span>${st.scene.n}-${i + 1} ${esc(x.t)}</span><b>${lb}${tsec(T) != null ? ' · ' + tsec(T) + '초' : ''}${T && T.status === 'done' && T.acted != null ? (T.acted ? ' · 실제 행동함' : ' · 실제 행동 안 함') : ''}</b></div>`; }).join('')}</div>`;
+    }
+    h += `<div class="card rq">${st.qs.map(q => { const a = perAns(q, r); return `<div class="per-q ${a.low ? 'low' : ''}"><div class="per-qh"><span class="qn">${esc(q.id)}</span>${q.k ? `<span class="qk">${esc(q.k)}</span>` : ''}<span class="qt">${TYPE[q.t]}</span></div><p class="per-x">${esc(q.x)}</p><p class="per-a ${a.none ? 'none' : ''}">${esc(a.txt)}</p></div>`; }).join('')}</div>`;
+  });
+  return h;
+}
+function csv(){
+  const head = ['참여자', '제출', '장면1(분)', '장면2(분)', '장면3(분)', ...['s1','s2','s3'].flatMap(sid => [`장면${sid[1]} 클릭`, `장면${sid[1]} 헛클릭`, `장면${sid[1]} 경로`, ...KEYS[sid].map(x => `장면${sid[1]} ${x[0]}`), ...TK[sid].flatMap((x, i) => [`과업${sid[1]}-${i + 1} 결과`, `과업${sid[1]}-${i + 1} 초`])]), ...ALLQ.map(q => q.id.replace('P', 'Q'))];
+  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  return [head, ...RES.map(r => [r.name, r.done ? 'Y' : 'N', ...['s1', 's2', 's3'].map(k => mins((r.times || {})[k]) ?? ''), ...['s1','s2','s3'].flatMap(sid => { const g = pr(r, sid); return [g ? g.clicks : '', g ? g.miss : '', g ? g.path.join(' > ') : '', ...KEYS[sid].map(x => g ? (hit(r, sid, x[1]) ? 'Y' : 'N') : ''), ...TK[sid].flatMap((x, i) => { const T = tk(r, sid, i); return [tlabel(T), tsec(T) ?? '']; })]; }), ...ALLQ.map(q => { const v = (r.answers || {})[q.id]; return Array.isArray(v) ? v.join(' / ') : v; })])].map(row => row.map(cell).join(',')).join('\n');
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; drawResults(); return; }
+  const pe = e.target.closest('[data-per]'); if (pe) { perSel = +pe.dataset.per; drawResults(); window.scrollTo(0, 0); return; }
+  if (e.target.closest('#copy')) { try { await navigator.clipboard.writeText(csv()); e.target.textContent = '복사했어요'; } catch(x) { e.target.textContent = '복사 안 됨'; } }
+});
+
+/* ---------- 시작 ---------- */
+function startParticipant(){
+  $('#tt').textContent = 'MVP 사용자 테스트 · 설문 점검 기능 3가지';
+  cur = Math.min(R.step || 0, STEPS.length - 1); render();
+}
+async function boot(){
+  R = local.get() || blank();
+  const route = () => { if (location.hash === '#results') { let ok = false; try { ok = sessionStorage.getItem('walla-ut-admin3') === '1'; } catch(x){} ok ? results() : lockView(); } else startParticipant(); };
+  route(); addEventListener('hashchange', route);
+  if (!R.rid) R.rid = rid();
+  const ready = () => { db = window.FB || null; me = db ? 'fb' : null; if (db) { $('#save').textContent = '응답이 자동 저장돼요'; persist(); } else $('#save').textContent = '이 기기에만 저장됨'; if (location.hash === '#results') route(); };
+  if ('FB' in window) ready(); else addEventListener('fb-ready', ready, {once:true});
+}
+boot();
+}
+</script>
+</body>
+</html>
