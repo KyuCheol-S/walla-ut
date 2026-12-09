@@ -26,6 +26,9 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .top .tt{font-size:14px;color:var(--sub);flex:1}
 .save{font-size:13px;color:var(--mute)}
 .homebtn{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;color:#4E5968}.homebtn:hover{background:#F2F4F6}
+.appx{display:flex;align-items:center;gap:16px;border:1px dashed #B9D6FF;background:#F7FAFF}
+.appx .tx2{flex:1}.appx h2{margin:0 0 4px}.appx p{margin:0;font-size:14px;color:var(--sub)}
+.pseg{display:flex;gap:6px}.pseg .pbtn.on{background:#fff;color:#191F28}
 .teambar{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 16px;font-size:13px;color:#8B95A1}
 .resume{border:1px solid #CFE3FF;background:#F3F8FF}.resume .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .bar{height:4px;background:var(--line)}.bar i{display:block;height:100%;background:var(--blue);transition:width .3s}
@@ -325,6 +328,7 @@ function render(){
   let h = steps;
   if (s.id === 'intro') {
     h += `<div class="teambar"><span>진행자 · 팀 전용</span><button class="homebtn" id="gores">🔒 지표 보기</button></div>`;
+    h += `<div class="card appx"><div class="tx2"><h2>부록 · 프로토타입 전체 둘러보기</h2><p>과업 없이 프로토타입 화면을 자유롭게 눌러 볼 수 있어요. 여기서 누른 내용은 기록되지 않아요.</p></div><button class="btn sec" id="sbopen">둘러보기 열기</button></div>`;
     if (hasData(R)) h += `<div class="card resume"><h2>이 기기(계정)에 이전 응답이 있어요</h2><p class="lead">${esc(R.name || '이름 없음')} · ${R.done ? '제출 완료' : '진행 중 (' + esc(STEPS[Math.min(R.step || 0, STEPS.length - 1)].label || '') + ')'}${(R.runs || []).length ? ` · 보관된 이전 응답 ${R.runs.length}개` : ''}</p><p class="note">새로 응답해도 이전 응답은 지워지지 않고 결과 화면에 따로 남아요. 다른 참여자가 이 기기로 이어서 테스트할 때도 [새로 응답하기]를 눌러 주세요.</p><div class="acts">${!R.done && (R.step || 0) > 0 ? '<button class="btn" id="resume">이어서 하기</button>' : ''}<button class="btn ${!R.done && (R.step || 0) > 0 ? 'sec' : ''}" id="newrun">새로 응답하기</button></div></div>`;
     h += `<h1>설문 점검 기능 3가지 · 테스트 응답지</h1>
     <div class="card"><h2>시작하기 전에</h2><p class="lead">설문 제작 도구에서 설문을 점검하는 새 기능을 미리 써 보는 테스트에 참여해 주셔서 감사합니다. 이 테스트는 정답을 맞히는 시험이 아니에요. 헷갈리거나 이해되지 않는 부분이 있다면, 그게 바로 저희가 고쳐야 할 부분이에요. 느끼신 그대로 편하게 진행해 주세요.</p>
@@ -543,6 +547,28 @@ function toast(msg){
   const m = $('#pmsg'); if (!m) return; m.textContent = msg; m.classList.add('on');
   clearTimeout(P.toastT); P.toastT = setTimeout(() => m.classList.remove('on'), 8000);
 }
+/* ---------- 부록: 프로토타입 자유 체험 (기록 없음 · P를 쓰지 않아 과업 기록과 분리) ---------- */
+const SBT = [['','처음 화면'],['logic','로직'],['repair','끊긴 연결'],['preview','미리보기'],['review','AI 검토']];
+function openSandbox(){
+  if ($('#player')) return;
+  const el = document.createElement('div'); el.className = 'player'; el.id = 'player';
+  el.innerHTML = `<div class="pbar"><button class="pbtn" id="sbclose">← UT 메인</button><span class="ttl">부록 · 프로토타입 전체 둘러보기</span><span class="sub">기록되지 않아요</span><span class="sp"></span><div class="pseg">${SBT.map(([k, l]) => `<button class="pbtn${k ? '' : ' on'}" data-sb="${k}">${l}</button>`).join('')}</div></div>
+  <div class="pmain"><div class="pstage" id="pstage"><div class="frame" id="pframe"><iframe id="pifr" title="왈라 프로토타입 (자유 체험)"></iframe></div></div></div>`;
+  document.body.appendChild(el); document.body.style.overflow = 'hidden';
+  $('#pifr').src = PROTO_SRC + '?free=1';
+  fit();
+}
+function closeSandbox(){ $('#player')?.remove(); document.body.style.overflow = ''; }
+document.addEventListener('click', e => {
+  if (e.target.closest('#sbopen')) { openSandbox(); return; }
+  if (P) return;
+  if (e.target.closest('#sbclose')) { closeSandbox(); return; }
+  const b = e.target.closest('[data-sb]'); if (!b) return;
+  const k = b.dataset.sb, f = $('#pifr');
+  document.querySelectorAll('[data-sb]').forEach(x => x.classList.toggle('on', x === b));
+  if (!k) f.src = PROTO_SRC + '?free=1&t=' + Date.now();
+  else if (f.contentWindow) f.contentWindow.postMessage({walla:'start', task:k, run:0}, '*');
+});
 function closePlayer(advance){
   if (!P) return; clearTimeout(P.timer); clearTimeout(P.adv);
   if (P.justDone) { if (P.ask && P.ask.length) readPanel(); nextTask(); }
