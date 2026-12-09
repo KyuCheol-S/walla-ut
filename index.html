@@ -377,6 +377,8 @@ function missing(){
   return (s.qs || []).filter(q => !q.opt && (Array.isArray(R.answers[q.id]) ? !R.answers[q.id].length : R.answers[q.id] === '' || R.answers[q.id] == null)).map(q => q.id);
 }
 $('#next').onclick = () => {
+  /* 이미 제출한 응답 위에 다음 참여자가 이어 쓰면 다시 올라가지 않으므로, 시작 화면에서는 새 응답으로 바꿔 시작 */
+  if (STEPS[cur].id === 'intro' && R.done) { const nm = $('#pname').value.trim(); newRun(); $('#pname').value = nm; }
   readStep();
   document.querySelectorAll('.q.err').forEach(e => e.classList.remove('err'));
   const m = missing();
