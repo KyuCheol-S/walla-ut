@@ -5,6 +5,5 @@ window.FIREBASE_CONFIG = {
   projectId: "walla-ut",
   storageBucket: "walla-ut.firebasestorage.app",
   messagingSenderId: "707087870706",
-  appId: "1:707087870706:web:5a2252fa5f042743193e6b",
-  adminEmail: "2팀@2팀.com"
+  appId: "1:707087870706:web:5a2252fa5f042743193e6b"
 };

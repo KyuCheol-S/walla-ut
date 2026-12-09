@@ -175,17 +175,17 @@ th{color:var(--mute);font-weight:600}
 <div class="top"><div class="in"><span class="brand">walla</span><span class="tt" id="tt">MVP 사용자 테스트 · 설문 점검 기능 3가지</span><span class="save" id="save"></span><button class="homebtn" id="home" hidden>UT 메인으로</button></div><div class="bar"><i id="bar" style="width:0"></i></div></div>
 <main id="app"><div class="card"><p class="lead">불러오는 중이에요…</p></div></main>
 <div class="foot" id="foot" hidden><div class="in"><button class="btn sec" id="prev">이전</button><span class="msg" id="msg" role="status"></span><button class="btn" id="next">다음</button></div></div>
-<script src="firebase-config.js?v=3"></script>
+<script src="firebase-config.js?v=4"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, doc, setDoc, getDocs, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 try {
   const app = initializeApp(window.FIREBASE_CONFIG), fs = getFirestore(app);
   const auth = getAuth(app);
   const authReady = new Promise(r => { const off = onAuthStateChanged(auth, u => { off(); r(u); }); });
   window.FB = { save:(id, v) => setDoc(doc(fs, 'responses', id), v), list: async () => (await getDocs(collection(fs, 'responses'))).docs.map(d => ({id:d.id, ...d.data()})),
-    login: pw => signInWithEmailAndPassword(auth, window.FIREBASE_CONFIG.adminEmail, pw), isAdmin: async () => !!(await authReady) };
+    login: (em, pw) => signInWithEmailAndPassword(auth, em.trim(), pw), logout: () => signOut(auth), isAdmin: async () => !!(await authReady) };
 } catch (e) { window.FB = null; console.error(e); }
 window.dispatchEvent(new Event('fb-ready'));
 </script>
@@ -261,7 +261,7 @@ const STEPS = [
 const TYPE = {single:'객관식', multi:'체크박스', scale:'선형 배율', short:'주관식 (단답)', long:'주관식 (장문)'};
 const ALLQ = STEPS.flatMap(s => (s.qs || []).map(q => ({...q, step:s.label})));
 /* 결과 화면 비밀번호 (SHA-256). 진짜 잠금은 공유 설정 + 저장소 규칙(결과는 편집 권한자만 읽기) */
-/* 결과 화면 = Firebase 팀 공용 계정 로그인 (12/09 Roxy). 이메일은 firebase-config.js adminEmail */
+/* 결과 화면 = Firebase 팀 공용 계정 로그인 (12/09 Roxy). 잠금 화면에서 이메일+비밀번호 입력 */
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -574,8 +574,8 @@ async function sha(s){ const b = await crypto.subtle.digest('SHA-256', new TextE
 function lockView(err){
   $('#home').hidden = false; $('#foot').hidden = true; $('#bar').style.width = '0';
   $('#tt').textContent = '결과 보기 · 팀 전용';
-  $('#app').innerHTML = `<div class="card lock"><h2>팀 전용 결과 화면</h2><p class="lead">비밀번호를 넣어 주세요.</p><form id="lf"><input class="tx" id="pw" type="password" autocomplete="current-password"><p class="qr" id="pe">${err || ''}</p><button class="btn" style="width:100%">열기</button></form></div>`;
-  $('#lf').onsubmit = async e => { e.preventDefault(); try { await window.FB.login($('#pw').value); results(); } catch(x) { lockView('비밀번호가 맞지 않아요.'); } };
+  $('#app').innerHTML = `<div class="card lock"><h2>팀 전용 결과 화면</h2><p class="lead">팀 계정 이메일과 비밀번호를 넣어 주세요.</p><form id="lf"><label class="note" for="em">이메일</label><input class="tx" id="em" type="text" autocomplete="username" style="margin-bottom:12px"><label class="note" for="pw">비밀번호</label><input class="tx" id="pw" type="password" autocomplete="current-password"><p class="qr" id="pe">${err || ''}</p><button class="btn" style="width:100%">열기</button></form></div>`;
+  $('#lf').onsubmit = async e => { e.preventDefault(); const em = $('#em').value; try { await window.FB.login(em, $('#pw').value); results(); } catch(x) { lockView('이메일 또는 비밀번호가 맞지 않아요.'); $('#em').value = em; } };
 }
 let RES = [], tab = 'sum';
 async function results(){
@@ -584,7 +584,7 @@ async function results(){
   if (!db) { $('#app').innerHTML = '<div class="card"><p class="lead">저장소에 연결하는 중이에요. 잠시 뒤 새로고침해 주세요.</p></div>'; return; }
   const timer = setTimeout(() => { $('#app').innerHTML = '<div class="card"><p class="lead">응답을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p></div>'; }, 10000);
   try { const rows = await db.list(); clearTimeout(timer); RES = rows.filter(x => x.done && x.data).map(x => { try { return {...JSON.parse(x.data), id:x.id}; } catch(e) { return null; } }).filter(r => r && r.done).sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0)); drawResults(); }
-  catch(e) { clearTimeout(timer); $('#app').innerHTML = '<div class="card"><p class="lead">응답을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.</p></div>'; }
+  catch(e) { clearTimeout(timer); if (e && e.code === 'permission-denied') { try { await window.FB.logout(); } catch(x){} lockView('이 계정은 결과를 볼 권한이 없어요. 팀 계정으로 다시 로그인해 주세요.'); } else $('#app').innerHTML = '<div class="card"><p class="lead">응답을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.</p></div>'; }
 }
 const KEYS = {s1:[['로직 진입','seenGraph'],['히트맵 켬','heatOnce'],['히트맵에서 문항 고름','heatPick'],['끊김 고침','fixed']], s2:[['미리보기 열기','opened'],['경로별 보기','routeSeen'],['편집하기 켬','everEdit'],['저장','saved'],['닫고 반영 확인','closedAfterSave']], s3:[['검토 요청','started'],['문항 이동','moved'],['1개 이상 처리','done1'],['검토 후 미리보기','looked']]};
 const pr = (r, sid) => (r.proto || {})[sid] || null;
