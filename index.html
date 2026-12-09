@@ -179,9 +179,13 @@ th{color:var(--mute);font-weight:600}
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, doc, setDoc, getDocs, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 try {
   const app = initializeApp(window.FIREBASE_CONFIG), fs = getFirestore(app);
-  window.FB = { save:(id, v) => setDoc(doc(fs, 'responses', id), v), list: async () => (await getDocs(collection(fs, 'responses'))).docs.map(d => ({id:d.id, ...d.data()})) };
+  const auth = getAuth(app);
+  const authReady = new Promise(r => { const off = onAuthStateChanged(auth, u => { off(); r(u); }); });
+  window.FB = { save:(id, v) => setDoc(doc(fs, 'responses', id), v), list: async () => (await getDocs(collection(fs, 'responses'))).docs.map(d => ({id:d.id, ...d.data()})),
+    login: pw => signInWithEmailAndPassword(auth, window.FIREBASE_CONFIG.adminEmail, pw), isAdmin: async () => !!(await authReady) };
 } catch (e) { window.FB = null; console.error(e); }
 window.dispatchEvent(new Event('fb-ready'));
 </script>
@@ -257,7 +261,7 @@ const STEPS = [
 const TYPE = {single:'객관식', multi:'체크박스', scale:'선형 배율', short:'주관식 (단답)', long:'주관식 (장문)'};
 const ALLQ = STEPS.flatMap(s => (s.qs || []).map(q => ({...q, step:s.label})));
 /* 결과 화면 비밀번호 (SHA-256). 진짜 잠금은 공유 설정 + 저장소 규칙(결과는 편집 권한자만 읽기) */
-const PW_HASH = 'edee29f882543b956620b26d0ee0e7e950399b1c4222f5de05e06425b4c995e9'; /* 결과 화면 비밀번호 '2222' (Roxy 12/09) */
+/* 결과 화면 = Firebase 팀 공용 계정 로그인 (12/09 Roxy). 이메일은 firebase-config.js adminEmail */
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -571,7 +575,7 @@ function lockView(err){
   $('#home').hidden = false; $('#foot').hidden = true; $('#bar').style.width = '0';
   $('#tt').textContent = '결과 보기 · 팀 전용';
   $('#app').innerHTML = `<div class="card lock"><h2>팀 전용 결과 화면</h2><p class="lead">비밀번호를 넣어 주세요.</p><form id="lf"><input class="tx" id="pw" type="password" autocomplete="current-password"><p class="qr" id="pe">${err || ''}</p><button class="btn" style="width:100%">열기</button></form></div>`;
-  $('#lf').onsubmit = async e => { e.preventDefault(); if (await sha($('#pw').value) === PW_HASH) { try { sessionStorage.setItem('walla-ut-admin3', '1'); } catch(x){} results(); } else lockView('비밀번호가 맞지 않아요.'); };
+  $('#lf').onsubmit = async e => { e.preventDefault(); try { await window.FB.login($('#pw').value); results(); } catch(x) { lockView('비밀번호가 맞지 않아요.'); } };
 }
 let RES = [], tab = 'sum';
 async function results(){
@@ -664,7 +668,7 @@ function startParticipant(){
 }
 async function boot(){
   R = local.get() || blank();
-  const route = () => { if (location.hash === '#results') { let ok = false; try { ok = sessionStorage.getItem('walla-ut-admin3') === '1'; } catch(x){} ok ? results() : lockView(); } else startParticipant(); };
+  const route = () => { if (location.hash === '#results') { (window.FB ? window.FB.isAdmin() : Promise.resolve(false)).then(ok => ok ? results() : lockView()); } else startParticipant(); };
   route(); addEventListener('hashchange', route);
   if (!R.rid) R.rid = rid();
   const ready = () => { db = window.FB || null; me = db ? 'fb' : null; if (db) { $('#save').textContent = '응답이 자동 저장돼요'; persist(); } else $('#save').textContent = '이 기기에만 저장됨'; if (location.hash === '#results') route(); };
